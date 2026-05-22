@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#A51931">
+<meta name="color-scheme" content="light only">
+<title>🍜 Thai Menu Master</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@300;400;600&family=Noto+Sans+Thai:wght@300;400;500&family=Noto+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Thai flag palette ──
+   ธงไทย (Thong Thai): red #A51931 · white #FFFFFF · blue #2D2A4A
+   Five horizontal bands: red–white–blue(double)–white–red
+   We use red as primary action, blue as header/nav, white as background */
+:root{
+  --red:#A51931;
+  --red2:#7d1225;
+  --red-soft:#FFF0F2;
+  --red-mid:#F4BFC8;
+  --blue:#2D2A4A;
+  --blue2:#1e1c33;
+  --blue-soft:#EEEDF5;
+  --blue-mid:#C0BEDD;
+  --white:#FFFFFF;
+  --ink:#1C1C1E;
+  --ink2:#3A3A3C;
+  --ink3:#6C6C70;
+  --bg:#FFFFFF;
+  --bg2:#F9F9F9;
+  --bg3:#F2F2F2;
+  --bdr:rgba(0,0,0,0.08);
+  --bdr-red:rgba(165,25,49,0.2);
+  --shd:0 1px 6px rgba(0,0,0,0.07);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--white);color:var(--ink);font-family:'Noto Sans Thai','Noto Sans',sans-serif}
+
+/* ── HEADER — Thai flag blue (the royal colour) ── */
+header{background:var(--blue);flex-shrink:0}
+/* Three-stripe top bar echoing the flag bands: red · white · blue */
+header::before{content:'';display:block;height:5px;background:linear-gradient(180deg,var(--red) 0,var(--red) 33%,var(--white) 33%,var(--white) 66%,var(--blue) 66%)}
+.header-inner{max-width:900px;margin:0 auto;padding:.65rem 1rem;display:flex;align-items:center;justify-content:space-between}
+.hl{display:flex;align-items:center;gap:10px}
+.logo-circle{width:38px;height:38px;border-radius:50%;background:var(--white);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.ht-title{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:15px;font-weight:600;color:var(--white);letter-spacing:.04em}
+.ht-sub{font-size:10px;color:rgba(255,255,255,.6);letter-spacing:.12em;text-transform:uppercase;margin-top:1px}
+.streak-badge{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:4px 11px;color:var(--white);font-size:12px}
+
+/* ── NAV — red underline on white ── */
+nav{background:var(--white);border-bottom:2px solid var(--red);display:flex;overflow-x:auto;scrollbar-width:none;flex-shrink:0}
+nav::-webkit-scrollbar{display:none}
+.nav-btn{flex-shrink:0;padding:11px 18px;border:none;background:none;cursor:pointer;font-family:'Noto Sans Thai','Noto Sans',sans-serif;font-size:12px;color:var(--ink3);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .18s;white-space:nowrap}
+.nav-btn.active{color:var(--red);border-bottom-color:var(--red);font-weight:500}
+.nav-btn:hover{color:var(--red)}
+
+/* ── LAYOUT ── */
+#app{display:flex;flex-direction:column;height:100%}
+.content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page{display:none;max-width:900px;margin:0 auto;padding:1.2rem 1rem 4rem}
+.page.active{display:block}
+
+/* ── SHARED ── */
+.sh{display:flex;align-items:center;gap:8px;margin-bottom:1.1rem;padding-bottom:.6rem;border-bottom:1px solid var(--bdr)}
+.sh h2{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:18px;font-weight:600;color:var(--ink)}
+.orn{color:var(--red);font-size:13px;opacity:.7}
+.card{background:var(--white);border:1px solid var(--bdr);border-top:3px solid var(--red);border-radius:2px;padding:1.4rem;margin-bottom:1rem;box-shadow:var(--shd)}
+
+/* ── QUIZ ── */
+.quiz-char{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:72px;color:var(--ink);text-align:center;line-height:1.2;margin:.3rem 0 .2rem;cursor:pointer;transition:transform .12s;display:inline-block;user-select:none}
+.quiz-char:hover{transform:scale(1.05)}
+.quiz-rom{font-size:15px;color:var(--red);text-align:center;margin-bottom:.3rem;letter-spacing:.04em;font-weight:400}
+.quiz-prompt{font-size:11px;color:var(--ink3);text-align:center;margin-bottom:1rem;letter-spacing:.05em;text-transform:uppercase}
+.qopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qopt{background:var(--white);border:1px solid var(--bdr);border-radius:2px;padding:13px 10px;cursor:pointer;font-family:'Noto Sans Thai','Noto Sans',sans-serif;font-size:12px;transition:all .18s;text-align:center;color:var(--ink);line-height:1.4}
+.qopt:hover{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+.qopt.ok{border-color:#2e7d32;background:#f1f8f1;color:#1b5e20}
+.qopt.no{border-color:var(--red);background:var(--red-soft);color:var(--red2)}
+.qfb{text-align:center;font-size:13px;min-height:20px;margin-top:.8rem}
+.quiz-score-row{display:flex;justify-content:center;gap:28px;margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--bdr)}
+.qscore-item{text-align:center}
+.qscore-num{font-size:28px;font-weight:600;line-height:1}
+.qscore-num.c{color:#2e7d32}
+.qscore-num.w{color:var(--red)}
+.qscore-lbl{font-size:10px;color:var(--ink3);margin-top:3px;text-transform:uppercase;letter-spacing:.08em}
+.quiz-spk{background:var(--red);color:var(--white);border:none;border-radius:2px;padding:8px 20px;font-size:12px;cursor:pointer;font-family:'Noto Sans Thai','Noto Sans',sans-serif;margin-top:.8rem;display:inline-flex;align-items:center;gap:6px;transition:background .15s}
+.quiz-spk:hover{background:var(--red2)}
+.quiz-mode-toggle{display:flex;gap:6px;margin-bottom:1rem}
+.qmode{flex:1;padding:8px;background:var(--bg2);border:1px solid var(--bdr);border-radius:2px;cursor:pointer;font-size:11px;color:var(--ink3);font-family:'Noto Sans Thai','Noto Sans',sans-serif;text-align:center;transition:all .18s}
+.qmode.on{background:var(--red);color:var(--white);border-color:var(--red);font-weight:500}
+
+/* ── MENU ── */
+.menu-search{width:100%;padding:9px 14px;border:none;border-bottom:2px solid var(--red);background:var(--bg2);font-family:'Noto Sans Thai','Noto Sans',sans-serif;font-size:13px;color:var(--ink);outline:none;margin-bottom:1rem}
+.menu-search:focus{background:var(--white);border-bottom-color:var(--red2)}
+.menu-search::placeholder{color:var(--ink3)}
+.cat-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.ctab{background:var(--white);border:1px solid var(--bdr);border-radius:2px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:'Noto Sans Thai','Noto Sans',sans-serif;color:var(--ink2);transition:all .18s;font-weight:500}
+.ctab.on,.ctab:hover{background:var(--red);color:var(--white);border-color:var(--red)}
+.menu-count{font-size:11px;color:var(--ink3);margin-bottom:.7rem}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:7px}
+.mi{background:var(--white);border:1px solid var(--bdr);border-radius:2px;padding:11px 13px;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:11px;border-left:3px solid transparent}
+.mi:hover{border-left-color:var(--red);background:var(--red-soft)}
+.mchar{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:18px;color:var(--ink);min-width:44px;text-align:center;line-height:1.4;flex-shrink:0}
+.minfo{flex:1;min-width:0}
+.mrom{font-size:11px;color:var(--red);font-weight:500;margin-bottom:1px}
+.men{font-size:13px;color:var(--ink);font-weight:500;margin-bottom:2px}
+.mdesc{font-size:10px;color:var(--ink3);line-height:1.35}
+.mtag{display:inline-block;font-size:9px;padding:2px 6px;border-radius:2px;margin-top:2px;font-weight:500;letter-spacing:.03em}
+.tv{background:#eef7ee;color:#2e7d32;border:1px solid #b2dfb3}
+.th{background:var(--red-soft);color:var(--red2);border:1px solid var(--red-mid)}
+.tp{background:var(--blue-soft);color:var(--blue);border:1px solid var(--blue-mid)}
+.ts{background:#e8f4fb;color:#1a5276;border:1px solid #9ecde8}
+.mspk{background:none;border:1px solid var(--bdr);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--red);flex-shrink:0;transition:all .18s}
+.mspk:hover{background:var(--red);color:var(--white)}
+
+/* ── PHRASES ── */
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.ptab{background:var(--white);border:1px solid var(--bdr);border-radius:2px;padding:5px 12px;font-size:11px;cursor:pointer;font-family:'Noto Sans Thai','Noto Sans',sans-serif;color:var(--ink2);transition:all .18s;font-weight:500}
+.ptab.on,.ptab:hover{background:var(--red);color:var(--white);border-color:var(--red)}
+.plist{display:flex;flex-direction:column;gap:5px}
+.pcard{background:var(--white);border:1px solid var(--bdr);border-radius:2px;padding:12px 14px;display:flex;align-items:center;gap:12px;transition:all .18s;border-left:3px solid transparent}
+.pcard:hover{border-left-color:var(--red);background:var(--red-soft)}
+.pcn{font-family:'Noto Serif Thai','Noto Sans Thai',serif;font-size:16px;min-width:155px;color:var(--ink);line-height:1.6;cursor:pointer}
+.pdet{flex:1;min-width:0}
+.prom{font-size:11px;color:var(--red);margin-bottom:2px;font-weight:500}
+.pen{font-size:12px;color:var(--ink2)}
+.pspk{background:none;border:1px solid var(--bdr);border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--red);flex-shrink:0;transition:all .18s}
+.pspk:hover{background:var(--red);color:var(--white)}
+
+/* ── PROGRESS ── */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:1.4rem}
+.scard{background:var(--white);border:1px solid var(--bdr);border-top:3px solid var(--red);border-radius:2px;padding:14px;text-align:center}
+.snum{font-size:34px;font-weight:600;color:var(--red);line-height:1}
+.slbl{font-size:10px;color:var(--ink3);margin-top:5px;text-transform:uppercase;letter-spacing:.08em}
+.prog-bar-wrap{margin-bottom:.9rem}
+.prog-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:4px}
+.prog-bar-track{background:var(--bg3);height:5px;border-radius:2px;overflow:hidden}
+.prog-bar-fill{height:100%;background:var(--red);border-radius:2px;transition:width .4s}
+.reset-btn{background:none;border:1px solid var(--bdr);border-radius:2px;padding:9px 18px;cursor:pointer;color:var(--ink3);font-family:'Noto Sans Thai','Noto Sans',sans-serif;font-size:12px;margin-top:.5rem}
+.reset-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(80px);background:var(--blue);color:var(--white);padding:9px 18px;border-radius:2px;font-size:13px;transition:transform .25s;z-index:999;white-space:nowrap;pointer-events:none;border-left:3px solid var(--red)}
+.toast.on{transform:translateX(-50%) translateY(0)}
+
+@media(max-width:500px){.quiz-char{font-size:54px}.mgrid{grid-template-columns:1fr}.qopts{grid-template-columns:1fr}.pcn{min-width:110px;font-size:14px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="hl">
+      <div class="logo-circle">🍜</div>
+      <div>
+        <div class="ht-title">อาหารไทย Menu Master</div>
+        <div class="ht-sub">Thai Restaurant Guide</div>
+      </div>
+    </div>
+    <div class="streak-badge">🔥 <span id="sc">0</span> day streak</div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav>
+  <button class="nav-btn active" onclick="tab('menu',this)">🍜 Menu</button>
+  <button class="nav-btn" onclick="tab('phrases',this)">💬 Phrases</button>
+  <button class="nav-btn" onclick="tab('quiz',this)">🧠 Quiz</button>
+  <button class="nav-btn" onclick="tab('progress',this)">📊 Progress</button>
+</nav>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- MENU -->
+  <div class="page active" id="page-menu">
+    <input class="menu-search" id="menuSearch" type="text" placeholder="Search Thai, romanisation or English…" oninput="filterMenu()">
+    <div class="cat-tabs" id="catTabs"></div>
+    <div class="menu-count" id="menuCount"></div>
+    <div class="mgrid" id="menuGrid"></div>
+  </div>
+
+  <!-- PHRASES -->
+  <div class="page" id="page-phrases">
+    <div class="ptabs" id="phraseTabs"></div>
+    <div class="plist" id="phraseList"></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="page" id="page-quiz">
+    <div class="card">
+      <div class="quiz-mode-toggle">
+        <button class="qmode on" id="qm-meaning" onclick="setQuizMode('meaning',this)">Thai → English</button>
+        <button class="qmode" id="qm-reading" onclick="setQuizMode('reading',this)">English → Thai</button>
+        <button class="qmode" id="qm-listen" onclick="setQuizMode('listen',this)">🔊 Listen &amp; Choose</button>
+      </div>
+      <div style="text-align:center">
+        <div class="quiz-char" id="qChar" onclick="spkQuiz()">ข้าว</div>
+        <div class="quiz-rom" id="qRom">khâao</div>
+        <div class="quiz-prompt" id="qPrompt">What does this mean?</div>
+      </div>
+      <div class="qopts" id="qOpts"></div>
+      <div class="qfb" id="qFb"></div>
+      <div style="text-align:center">
+        <button class="quiz-spk" onclick="spkQuiz()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          Hear pronunciation
+        </button>
+      </div>
+      <div class="quiz-score-row">
+        <div class="qscore-item"><div class="qscore-num c" id="qCorrect">0</div><div class="qscore-lbl">Correct</div></div>
+        <div class="qscore-item" style="display:flex;align-items:center;font-size:20px;color:var(--ink3)">/</div>
+        <div class="qscore-item"><div class="qscore-num" style="color:var(--ink2)" id="qTotal">0</div><div class="qscore-lbl">Total</div></div>
+      </div>
+    </div>
+    <p style="font-size:11px;color:var(--ink3);text-align:center">Tap the Thai text or the button to hear pronunciation</p>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="page" id="page-progress">
+    <div class="sh"><span class="orn">❖</span><h2>Your Progress</h2></div>
+    <div class="sgrid">
+      <div class="scard"><div class="snum" id="pDays">0</div><div class="slbl">Days Active</div></div>
+      <div class="scard"><div class="snum" id="pStreak">0</div><div class="slbl">Day Streak</div></div>
+      <div class="scard"><div class="snum" id="pAcc">—</div><div class="slbl">Quiz Accuracy</div></div>
+      <div class="scard"><div class="snum" id="pSeen">0</div><div class="slbl">Words Heard</div></div>
+    </div>
+    <div class="prog-bar-wrap">
+      <div class="prog-bar-label"><span>Menu words explored</span><span id="pMenuFrac">0/0</span></div>
+      <div class="prog-bar-track"><div class="prog-bar-fill" id="pMenuBar" style="width:0%"></div></div>
+    </div>
+    <div class="prog-bar-wrap">
+      <div class="prog-bar-label"><span>Phrases explored</span><span id="pPhrFrac">0/0</span></div>
+      <div class="prog-bar-track"><div class="prog-bar-fill" id="pPhrBar" style="width:0%"></div></div>
+    </div>
+    <button class="reset-btn" onclick="confirmReset()">Reset Progress</button>
+  </div>
+
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// MENU DATA — 130+ items across 9 categories
+// ═══════════════════════════════════════
+const MENU = [
+  {cat:'🍛 Curries', items:[
+    {ch:'แกงเขียวหวาน',rom:'gaeng khiao waan',en:'Green curry',desc:'Creamy coconut green curry — chicken or prawn, fragrant with Thai basil',tag:'th'},
+    {ch:'แกงแดง',rom:'gaeng daeng',en:'Red curry',desc:'Coconut red curry with vegetables and meat — medium heat',tag:'th'},
+    {ch:'แกงมัสมั่น',rom:'gaeng matsaman',en:'Massaman curry',desc:'Rich, mild curry with potato, peanuts and warm spices — Southern Thai',tag:'tp'},
+    {ch:'แกงพะแนง',rom:'gaeng phanang',en:'Panang curry',desc:'Thick, rich coconut curry — less liquid than red curry, nutty'},
+    {ch:'แกงเหลือง',rom:'gaeng lueang',en:'Yellow curry',desc:'Turmeric-based Southern Thai curry — sour and spicy with fish'},
+    {ch:'แกงส้ม',rom:'gaeng som',en:'Sour orange curry',desc:'Tangy tamarind-based curry with fish and vegetables — no coconut milk'},
+    {ch:'แกงกะหรี่',rom:'gaeng kari',en:'Thai yellow curry',desc:'Mild coconut curry with yellow curry paste and potato'},
+    {ch:'เนื้อแดดเดียว',rom:'nuea daet diao',en:'Sun-dried beef curry',desc:'Crispy fried sun-dried beef in red curry sauce'},
+  ]},
+  {cat:'🍝 Noodles', items:[
+    {ch:'ผัดไทย',rom:'phat thai',en:'Pad Thai',desc:'Stir-fried rice noodles with egg, tofu, shrimp, peanuts — Thailand\'s most famous dish',tag:'tp'},
+    {ch:'ผัดซีอิ๊ว',rom:'phat si-io',en:'Pad See Ew',desc:'Broad rice noodles stir-fried in sweet dark soy with egg and broccoli'},
+    {ch:'ผัดขี้เมา',rom:'phat khii mao',en:'Drunken noodles',desc:'Wide rice noodles with chilli, holy basil and meat — fiery',tag:'th'},
+    {ch:'ก๋วยเตี๋ยวเนื้อ',rom:'kuai-tiao nuea',en:'Beef noodle soup',desc:'Rice noodles in rich beef broth with tender sliced beef'},
+    {ch:'บะหมี่แดงแห้ง',rom:'ba-mii daeng haeng',en:'Dry egg noodles',desc:'Egg noodles tossed with red pork, wontons and crispy garlic'},
+    {ch:'ก๋วยจั๊บ',rom:'kuai-chap',en:'Rolled noodle soup',desc:'Rolled rice noodles in peppery pork broth — Central Thai comfort food'},
+    {ch:'เส้นหมี่ผัด',rom:'sen mii phat',en:'Stir-fried vermicelli',desc:'Thin rice vermicelli stir-fried with egg and vegetables'},
+    {ch:'ขนมจีน',rom:'khanom chin',en:'Fermented rice noodles',desc:'Soft fermented rice noodles served with various Thai curries'},
+    {ch:'ราดหน้า',rom:'rat na',en:'Noodles with gravy',desc:'Wide rice noodles topped with thick savoury egg gravy'},
+    {ch:'มาม่า',rom:'mama',en:'Thai instant noodles',desc:'Thailand\'s beloved instant noodles — served in many variations'},
+  ]},
+  {cat:'🍚 Rice Dishes', items:[
+    {ch:'ข้าวผัด',rom:'khao phat',en:'Thai fried rice',desc:'Classic fried rice with egg, onion, tomato and your choice of meat',tag:'tp'},
+    {ch:'ข้าวผัดกุ้ง',rom:'khao phat kung',en:'Shrimp fried rice',desc:'Fried rice with fresh prawns and spring onion'},
+    {ch:'ข้าวผัดสับปะรด',rom:'khao phat sapparot',en:'Pineapple fried rice',desc:'Fried rice with pineapple, cashews, raisins and curry powder — served in pineapple shell'},
+    {ch:'ข้าวมันไก่',rom:'khao man kai',en:'Chicken rice',desc:'Poached chicken and aromatic rice cooked in chicken stock — Thai hainanese style',tag:'tp'},
+    {ch:'ข้าวหมูแดง',rom:'khao muu daeng',en:'Red pork rice',desc:'Red-glazed roasted pork over rice with dark soy sauce'},
+    {ch:'ข้าวหน้าเป็ด',rom:'khao na pet',en:'Duck rice',desc:'Braised duck over rice with rich five-spice sauce'},
+    {ch:'ข้าวคลุกกะปิ',rom:'khao khluk kapi',en:'Shrimp paste rice',desc:'Fragrant shrimp paste fried rice with sweet pork, mango and omelette'},
+    {ch:'ข้าวสวย',rom:'khao suay',en:'Steamed jasmine rice',desc:'Fragrant Thai jasmine rice — served alongside most dishes'},
+    {ch:'ข้าวเหนียว',rom:'khao niao',en:'Sticky rice',desc:'Glutinous steamed rice — essential in Northern and Isaan cuisine'},
+  ]},
+  {cat:'🥘 Stir-fries', items:[
+    {ch:'ผัดกะเพรา',rom:'phat kaphrao',en:'Thai basil stir-fry',desc:'Stir-fried meat with holy basil, chilli and garlic — served with fried egg on rice',tag:'tp'},
+    {ch:'ผัดกระเทียม',rom:'phat krathiam',en:'Garlic stir-fry',desc:'Simple stir-fry of meat with fragrant garlic and white pepper'},
+    {ch:'ผัดน้ำมันหอย',rom:'phat nam man hoi',en:'Oyster sauce stir-fry',desc:'Tender meat or vegetables in savoury oyster sauce'},
+    {ch:'ผัดเผ็ด',rom:'phat phet',en:'Spicy stir-fry',desc:'Fiery red curry paste stir-fry with meat and kaffir lime leaves',tag:'th'},
+    {ch:'ผัดวุ้นเส้น',rom:'phat wun sen',en:'Glass noodle stir-fry',desc:'Mung bean glass noodles stir-fried with egg and vegetables'},
+    {ch:'ผัดผักรวม',rom:'phat phak ruam',en:'Mixed vegetable stir-fry',desc:'Seasonal vegetables stir-fried with oyster sauce and garlic',tag:'tv'},
+    {ch:'ผัดถั่วงอก',rom:'phat thua ngok',en:'Bean sprout stir-fry',desc:'Crispy bean sprouts stir-fried with egg and spring onion',tag:'tv'},
+    {ch:'ผัดเต้าหู้',rom:'phat tao-hu',en:'Tofu stir-fry',desc:'Silken or firm tofu stir-fried with soy and oyster sauce',tag:'tv'},
+  ]},
+  {cat:'🍲 Soups', items:[
+    {ch:'ต้มยำกุ้ง',rom:'tom yam kung',en:'Tom Yum soup',desc:'Fiery lemongrass and lime broth with prawns — Thailand\'s most famous soup',tag:'tp'},
+    {ch:'ต้มข่าไก่',rom:'tom kha kai',en:'Tom Kha soup',desc:'Creamy coconut galangal soup with chicken and mushrooms — mild',tag:'tp'},
+    {ch:'ต้มยำน้ำข้น',rom:'tom yam nam khon',en:'Creamy Tom Yum',desc:'Tom Yum with coconut milk — richer, slightly less sour'},
+    {ch:'แกงจืดเต้าหู้',rom:'gaeng chuet tao-hu',en:'Clear tofu soup',desc:'Light clear broth with silken tofu, pork and spring onion',tag:'tv'},
+    {ch:'โจ๊ก',rom:'chok',en:'Rice congee',desc:'Soft rice porridge with minced pork and egg — popular breakfast'},
+    {ch:'ข้าวต้ม',rom:'khao tom',en:'Rice soup',desc:'Soupy rice with pork, ginger and spring onion — light and comforting'},
+    {ch:'ซุปหางวัว',rom:'sup hang wua',en:'Oxtail soup',desc:'Rich, slow-cooked oxtail broth with tomato and cinnamon'},
+  ]},
+  {cat:'🥗 Salads & Appetisers', items:[
+    {ch:'ส้มตำ',rom:'som tam',en:'Green papaya salad',desc:'Shredded green papaya with chilli, lime, fish sauce and peanuts',tag:'tp'},
+    {ch:'ส้มตำไทย',rom:'som tam thai',en:'Thai-style papaya salad',desc:'Milder version with dried shrimp, peanuts and palm sugar'},
+    {ch:'ลาบไก่',rom:'laap kai',en:'Chicken larb',desc:'Minced chicken salad with toasted rice, mint and lime — Isaan style',tag:'th'},
+    {ch:'ยำวุ้นเส้น',rom:'yam wun sen',en:'Glass noodle salad',desc:'Glass noodles with prawns, minced pork, lime and chilli'},
+    {ch:'ยำทะเล',rom:'yam thale',en:'Seafood salad',desc:'Mixed seafood tossed with lemongrass, chilli and lime'},
+    {ch:'ยำเนื้อย่าง',rom:'yam nuea yang',en:'Grilled beef salad',desc:'Sliced grilled beef with shallots, mint, chilli and lime'},
+    {ch:'น้ำตกเนื้อ',rom:'nam tok nuea',en:'Waterfall beef salad',desc:'Grilled beef with toasted rice powder, herbs and fish sauce'},
+    {ch:'ยำมะม่วง',rom:'yam mamuang',en:'Green mango salad',desc:'Tangy green mango with shrimp, chilli and roasted coconut',tag:'tv'},
+    {ch:'ซาชิมิ',rom:'mieng kham',en:'Mieng Kham',desc:'Bite-sized leaf wraps with ginger, coconut, lime and dried shrimp — appetiser'},
+    {ch:'ทอดมัน',rom:'thot man',en:'Fish cakes',desc:'Crispy Thai fish cakes with red curry paste and kaffir lime — with sweet chilli sauce',tag:'tp'},
+    {ch:'ปอเปี๊ยะทอด',rom:'po pia thot',en:'Spring rolls',desc:'Crispy fried spring rolls with glass noodles and vegetables'},
+    {ch:'สะเต๊ะ',rom:'satae',en:'Satay',desc:'Grilled meat skewers with peanut sauce and cucumber relish',tag:'tp'},
+  ]},
+  {cat:'🐟 Seafood & Grills', items:[
+    {ch:'ปลาราดพริก',rom:'pla rat phrik',en:'Fried fish with chilli sauce',desc:'Whole deep-fried fish topped with sweet chilli, garlic and basil sauce'},
+    {ch:'ปลานึ่งมะนาว',rom:'pla nueng manao',en:'Steamed fish with lime',desc:'Whole steamed fish in tangy chilli-lime broth — light and fresh',tag:'ts'},
+    {ch:'ปลาเผา',rom:'pla phao',en:'Salt-crusted grilled fish',desc:'Whole fish grilled in a salt crust — moist and fragrant',tag:'ts'},
+    {ch:'กุ้งเผา',rom:'kung phao',en:'Grilled prawns',desc:'Whole prawns grilled with lemongrass butter — served with chilli sauce',tag:'ts'},
+    {ch:'หอยแมลงภู่ผัดพริก',rom:'hoi malaengphu phat phrik',en:'Mussels with chilli basil',desc:'Mussels stir-fried with red chilli, lemongrass and holy basil',tag:'ts'},
+    {ch:'ปูผัดผงกะหรี่',rom:'pu phat phong kari',en:'Crab with curry powder',desc:'Crab stir-fried in yellow curry powder with egg and spring onion',tag:'ts'},
+    {ch:'กุ้งอบวุ้นเส้น',rom:'kung op wun sen',en:'Prawns baked with glass noodles',desc:'Clay-pot baked prawns with glass noodles, ginger and coriander',tag:'ts'},
+    {ch:'หอยทอด',rom:'hoi thot',en:'Crispy oyster omelette',desc:'Oysters or mussels fried in crispy batter with egg — street food classic',tag:'ts'},
+  ]},
+  {cat:'🍮 Desserts', items:[
+    {ch:'ข้าวเหนียวมะม่วง',rom:'khao niao mamuang',en:'Mango sticky rice',desc:'Sweet glutinous rice with fresh mango and salted coconut cream',tag:'tp'},
+    {ch:'ทับทิมกรอบ',rom:'thapthim krop',en:'Rubies in coconut milk',desc:'Crispy water chestnuts in jasmine-scented coconut milk with ice'},
+    {ch:'บัวลอย',rom:'bua loi',en:'Rice balls in coconut milk',desc:'Soft coloured glutinous rice flour balls in warm coconut cream'},
+    {ch:'ขนมครก',rom:'khanom khrok',en:'Coconut pancakes',desc:'Crispy-edged coconut milk pancakes with spring onion — street food'},
+    {ch:'กล้วยบวชชี',rom:'kluai buat chi',en:'Banana in coconut milk',desc:'Ripe bananas simmered in sweet salted coconut milk'},
+    {ch:'ไอติมกะทิ',rom:'aitim kathi',en:'Coconut ice cream',desc:'Creamy coconut ice cream served in a coconut shell with peanuts',tag:'tp'},
+    {ch:'วุ้นกะทิ',rom:'wun kathi',en:'Coconut jelly',desc:'Layered coconut cream agar jelly — cool and refreshing'},
+    {ch:'ลอดช่อง',rom:'lot chong',en:'Pandan noodles in coconut milk',desc:'Bright green pandan noodles in iced sweet coconut milk'},
+    {ch:'ขนมปังปิ้ง',rom:'khanom pang ping',en:'Thai toast',desc:'Griddled bread with pandan custard or condensed milk — street food'},
+    {ch:'โรตี',rom:'roti',en:'Thai roti',desc:'Flaky pan-fried flatbread with banana and condensed milk — Southern Thai'},
+  ]},
+  {cat:'🍵 Drinks', items:[
+    {ch:'ชาไทย',rom:'cha thai',en:'Thai iced tea',desc:'Sweet orange spiced tea with condensed milk over ice',tag:'tp'},
+    {ch:'ชานม',rom:'cha nom',en:'Thai milk tea',desc:'Strong tea with condensed milk — hot or iced'},
+    {ch:'กาแฟโบราณ',rom:'kafae boran',en:'Thai black coffee',desc:'Strong traditional Thai drip coffee with sweetened condensed milk'},
+    {ch:'น้ำมะพร้าว',rom:'nam maprao',en:'Coconut water',desc:'Fresh young coconut water — hydrating and slightly sweet',tag:'tv'},
+    {ch:'น้ำใบเตย',rom:'nam bai toei',en:'Pandan juice',desc:'Cooling bright green pandan leaf drink — naturally sweet',tag:'tv'},
+    {ch:'น้ำตะไคร้',rom:'nam takhrai',en:'Lemongrass juice',desc:'Fresh lemongrass juice with honey — fragrant and refreshing',tag:'tv'},
+    {ch:'น้ำมะนาว',rom:'nam manao',en:'Fresh lime juice',desc:'Squeezed lime with soda or water — sweet, sour or salty to taste',tag:'tv'},
+    {ch:'สิงห์',rom:'Singha',en:'Singha beer',desc:'Thailand\'s most famous lager — crisp and refreshing'},
+    {ch:'ช้าง',rom:'Chang',en:'Chang beer',desc:'Popular Thai lager — slightly stronger than Singha'},
+    {ch:'ลีโอ',rom:'Leo',en:'Leo beer',desc:'Budget Thai lager — popular at local restaurants'},
+    {ch:'เหล้าขาว',rom:'lao khao',en:'Thai rice whisky',desc:'Clear Thai rice spirit — very strong, drunk straight or mixed'},
+    {ch:'น้ำเปล่า',rom:'nam plao',en:'Still water',desc:'Bottled still water',tag:'tv'},
+    {ch:'โค้ก',rom:'khok',en:'Cola',desc:'Soft drink — usually served with ice and lime in Thailand'},
+    {ch:'ไมโล',rom:'Milo',en:'Milo',desc:'Thai Milo (malted chocolate drink) — popular hot or iced'},
+  ]},
+];
+
+// ═══════════════════════════════════════
+// PHRASES — 100+ across 9 categories
+// ═══════════════════════════════════════
+const PHRASES = {
+'🙏 Greetings':[
+  {jp:'สวัสดีครับ / ค่ะ',rom:'sawat-dii khrap / kha',en:'Hello (khrap = male, kha = female)'},
+  {jp:'ขอบคุณครับ / ค่ะ',rom:'khop khun khrap / kha',en:'Thank you'},
+  {jp:'ขอโทษครับ / ค่ะ',rom:'kho thot khrap / kha',en:'Excuse me / I\'m sorry'},
+  {jp:'ไม่เป็นไร',rom:'mai pen rai',en:'Never mind / No problem / You\'re welcome'},
+  {jp:'ใช่',rom:'chai',en:'Yes'},
+  {jp:'ไม่ใช่',rom:'mai chai',en:'No'},
+  {jp:'อร่อยมาก',rom:'aroy mak',en:'Very delicious!'},
+  {jp:'อร่อย',rom:'aroy',en:'Delicious'},
+  {jp:'พูดภาษาอังกฤษได้ไหม',rom:'phut phasa angkrit dai mai?',en:'Can you speak English?'},
+  {jp:'พูดช้าๆ ได้ไหม',rom:'phut cha cha dai mai?',en:'Can you speak more slowly?'},
+  {jp:'ไม่เข้าใจ',rom:'mai khao chai',en:'I don\'t understand'},
+],
+'🪑 Arriving & Seating':[
+  {jp:'มีโต๊ะไหม',rom:'mii to mai?',en:'Do you have a table?'},
+  {jp:'คนเดียว',rom:'khon diao',en:'Just one person'},
+  {jp:'สองคน',rom:'song khon',en:'Two people'},
+  {jp:'สามคน',rom:'sam khon',en:'Three people'},
+  {jp:'สี่คน',rom:'si khon',en:'Four people'},
+  {jp:'จองโต๊ะไว้',rom:'chong to wai',en:'I have a reservation'},
+  {jp:'ไม่ได้จอง',rom:'mai dai chong',en:'I don\'t have a reservation'},
+  {jp:'นั่งตรงนี้ได้ไหม',rom:'nang trong nii dai mai?',en:'Can we sit here?'},
+  {jp:'ขอเมนูหน่อย',rom:'kho menu noi',en:'Menu please'},
+  {jp:'มีเมนูภาษาอังกฤษไหม',rom:'mii menu phasa angkrit mai?',en:'Is there an English menu?'},
+  {jp:'ปิดกี่โมง',rom:'pit kii mong?',en:'What time do you close?'},
+  {jp:'รอนานไหม',rom:'ro nan mai?',en:'Is the wait long?'},
+],
+'📋 Ordering':[
+  {jp:'ขอสั่งอาหารได้เลย',rom:'kho sang ahan dai loei',en:'I\'d like to order'},
+  {jp:'เอาอันนี้',rom:'ao an nii',en:'I\'ll have this one (pointing)'},
+  {jp:'อร่อยที่สุดคืออะไร',rom:'aroy thi sut khue arai?',en:'What is the most delicious dish?'},
+  {jp:'แนะนำอะไรได้บ้าง',rom:'nae-nam arai dai bang?',en:'What do you recommend?'},
+  {jp:'วันนี้มีอะไรพิเศษ',rom:'wan nii mii arai phi-set?',en:'What is today\'s special?'},
+  {jp:'นี่คืออะไร',rom:'nii khue arai?',en:'What is this?'},
+  {jp:'กินยังไง',rom:'kin yang-ngai?',en:'How do you eat this?'},
+  {jp:'เอาอีกหนึ่ง',rom:'ao ik nueng',en:'One more please'},
+  {jp:'ขอข้าวเพิ่ม',rom:'kho khao phoem',en:'More rice please'},
+  {jp:'เอากลับบ้านได้ไหม',rom:'ao klap ban dai mai?',en:'Can I take this away?'},
+  {jp:'สั่งผิดครับ',rom:'sang phit khrap',en:'I ordered the wrong thing'},
+  {jp:'ยังไม่ได้สั่ง',rom:'yang mai dai sang',en:'I haven\'t ordered yet'},
+],
+'🌶️ Spice & Dietary':[
+  {jp:'ไม่เผ็ด',rom:'mai phet',en:'Not spicy'},
+  {jp:'เผ็ดน้อย',rom:'phet noi',en:'A little spicy'},
+  {jp:'เผ็ดปานกลาง',rom:'phet pan klang',en:'Medium spicy'},
+  {jp:'เผ็ดมาก',rom:'phet mak',en:'Very spicy'},
+  {jp:'เผ็ดมากที่สุด',rom:'phet mak thi sut',en:'Extra spicy (maximum heat)'},
+  {jp:'ไม่กินเนื้อ',rom:'mai kin nuea',en:'I don\'t eat beef'},
+  {jp:'ไม่กินหมู',rom:'mai kin mu',en:'I don\'t eat pork'},
+  {jp:'ไม่กินอาหารทะเล',rom:'mai kin ahan thale',en:'I don\'t eat seafood'},
+  {jp:'กินมังสวิรัติ',rom:'kin mangsa-wirat',en:'I\'m vegetarian'},
+  {jp:'กินวีแกน',rom:'kin wi-kaen',en:'I\'m vegan'},
+  {jp:'แพ้ถั่วลิสง',rom:'phae thua lisong',en:'I\'m allergic to peanuts'},
+  {jp:'แพ้อาหารทะเล',rom:'phae ahan thale',en:'I\'m allergic to seafood'},
+  {jp:'ไม่ใส่ผงชูรส',rom:'mai sai phong chu rot',en:'No MSG please'},
+  {jp:'ไม่ใส่กุ้งแห้ง',rom:'mai sai kung haeng',en:'No dried shrimp please (for vegetarians)'},
+  {jp:'ฮาลาล',rom:'hala',en:'Halal'},
+],
+'🚻 During the Meal':[
+  {jp:'ห้องน้ำอยู่ที่ไหน',rom:'hong nam yu thi nai?',en:'Where is the toilet?'},
+  {jp:'ขอตะเกียบหน่อย',rom:'kho takiap noi',en:'Chopsticks please'},
+  {jp:'ขอช้อนส้อม',rom:'kho chon som',en:'Fork and spoon please'},
+  {jp:'ขอน้ำเปล่า',rom:'kho nam plao',en:'Still water please'},
+  {jp:'ขอน้ำแข็ง',rom:'kho nam khaeng',en:'Ice please'},
+  {jp:'ขอทิชชู',rom:'kho thit-chu',en:'Tissues / napkins please'},
+  {jp:'ร้อนมาก',rom:'ron mak',en:'It\'s very hot (temperature)'},
+  {jp:'อร่อยมากครับ',rom:'aroy mak khrap',en:'This is very delicious'},
+  {jp:'เปลี่ยนจานให้ด้วย',rom:'plian chan hai duai',en:'Please change my plate'},
+  {jp:'อาหารยังไม่มา',rom:'ahan yang mai ma',en:'The food hasn\'t come yet'},
+],
+'💳 Paying':[
+  {jp:'เช็คบิลด้วย',rom:'chek bin duai',en:'Bill please'},
+  {jp:'เท่าไหร่',rom:'thao rai?',en:'How much is it?'},
+  {jp:'รับบัตรเครดิตไหม',rom:'rap bat khredit mai?',en:'Do you accept credit card?'},
+  {jp:'เงินสดเท่านั้น',rom:'ngoen sot thao nan?',en:'Cash only?'},
+  {jp:'ขอใบเสร็จด้วย',rom:'kho bai set duai',en:'Receipt please'},
+  {jp:'ฉันเลี้ยง',rom:'chan liang',en:'It\'s my treat'},
+  {jp:'แยกจ่าย',rom:'yaek chai',en:'Split the bill'},
+  {jp:'ทอนเงินได้เลย',rom:'thon ngoen dai loei',en:'Keep the change'},
+  {jp:'แพงเกินไป',rom:'phaeng koen pai',en:'Too expensive'},
+  {jp:'ราคาเท่าไหร่',rom:'rakha thao rai?',en:'What is the price?'},
+],
+'🥂 Toasts & Customs':[
+  {jp:'ชนแก้ว',rom:'chon kaeo',en:'Cheers! (clink glasses)'},
+  {jp:'ไหว้',rom:'wai',en:'The wai — press palms together to greet or thank'},
+  {jp:'ขอบคุณสำหรับอาหาร',rom:'khop khun samrap ahan',en:'Thank you for the food'},
+  {jp:'อิ่มแล้ว',rom:'im laeo',en:'I\'m full'},
+  {jp:'จะมาอีก',rom:'cha ma ik',en:'I\'ll come again'},
+  {jp:'อาหารดีมาก',rom:'ahan dii mak',en:'The food is really great'},
+  {jp:'บริการดีมาก',rom:'borikan dii mak',en:'The service is very good'},
+  {jp:'บรรยากาศดี',rom:'banyakat dii',en:'The atmosphere is nice'},
+],
+'😋 Compliments & Reactions':[
+  {jp:'อร่อยมากเลย!',rom:'aroy mak loei!',en:'So delicious!'},
+  {jp:'เด็ดมาก!',rom:'det mak!',en:'Amazing flavour!'},
+  {jp:'เผ็ดมากเลย!',rom:'phet mak loei!',en:'So spicy! (exclamation)'},
+  {jp:'หอมมาก',rom:'hom mak',en:'Smells wonderful'},
+  {jp:'นุ่มมาก',rom:'num mak',en:'So soft / tender'},
+  {jp:'กรอบมาก',rom:'krob mak',en:'So crispy!'},
+  {jp:'หวานมาก',rom:'wan mak',en:'So sweet!'},
+  {jp:'เปรี้ยวมาก',rom:'priao mak',en:'So sour!'},
+  {jp:'เค็มไป',rom:'khem pai',en:'Too salty'},
+  {jp:'พอดีมาก',rom:'pho dii mak',en:'Just right'},
+  {jp:'ปริมาณเยอะมาก',rom:'pariman yoe mak',en:'Very generous portion'},
+  {jp:'จะพาเพื่อนมา',rom:'cha pha phuen ma',en:'I\'ll bring friends next time'},
+],
+'🔢 Numbers & Quantities':[
+  {jp:'หนึ่ง (๑)',rom:'nueng',en:'One'},
+  {jp:'สอง (๒)',rom:'song',en:'Two'},
+  {jp:'สาม (๓)',rom:'sam',en:'Three'},
+  {jp:'สี่ (๔)',rom:'si',en:'Four'},
+  {jp:'ห้า (๕)',rom:'ha',en:'Five'},
+  {jp:'หก (๖)',rom:'hok',en:'Six'},
+  {jp:'เจ็ด (๗)',rom:'chet',en:'Seven'},
+  {jp:'แปด (๘)',rom:'paet',en:'Eight'},
+  {jp:'เก้า (๙)',rom:'kao',en:'Nine'},
+  {jp:'สิบ (๑๐)',rom:'sip',en:'Ten'},
+  {jp:'หนึ่งจาน',rom:'nueng chan',en:'One plate'},
+  {jp:'หนึ่งชาม',rom:'nueng cham',en:'One bowl'},
+  {jp:'หนึ่งแก้ว',rom:'nueng kaeo',en:'One glass'},
+  {jp:'หนึ่งขวด',rom:'nueng khuat',en:'One bottle'},
+  {jp:'หนึ่งไม้',rom:'nueng mai',en:'One skewer'},
+  {jp:'ครึ่ง',rom:'khrueng',en:'Half'},
+  {jp:'เพิ่ม',rom:'phoem',en:'More / extra'},
+  {jp:'พอแล้ว',rom:'pho laeo',en:'Enough / that\'s enough'},
+],
+};
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const LS = 'thMenu_v1';
+let S = {streak:0,lastDate:'',seenDates:{},qCorrect:0,qTotal:0,days:0,seenMenu:[],seenPhrases:[]};
+function loadS(){try{const r=localStorage.getItem(LS);if(r){const p=JSON.parse(r);S={...S,...p};}}catch(e){}}
+function saveS(){localStorage.setItem(LS,JSON.stringify(S));}
+
+(function(){
+  const today=new Date().toISOString().slice(0,10);
+  if(S.lastDate!==today){
+    const yest=new Date(Date.now()-86400000).toISOString().slice(0,10);
+    S.streak=(S.lastDate===yest)?S.streak+1:1;
+    S.lastDate=today;S.days++;S.seenDates[today]=true;saveS();
+  }
+})();
+
+// ═══════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════
+function tab(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(btn)btn.classList.add('active');
+  document.querySelector('.content').scrollTop=0;
+  if(name==='menu')renderMenu();
+  if(name==='phrases')renderPhrases();
+  if(name==='quiz')initQuiz();
+  if(name==='progress')renderProgress();
+}
+
+// ═══════════════════════════════════════
+// SPEECH
+// ═══════════════════════════════════════
+function spk(text){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='th-TH';u.rate=0.8;
+  const voices=speechSynthesis.getVoices();
+  const v=voices.find(x=>x.lang==='th-TH')||voices.find(x=>x.lang.startsWith('th'));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+  if(!S.seenMenu.includes(text)){S.seenMenu.push(text);saveS();}
+}
+if(window.speechSynthesis)speechSynthesis.addEventListener('voiceschanged',()=>{});
+
+// ═══════════════════════════════════════
+// QUIZ
+// ═══════════════════════════════════════
+let quizMode='meaning';
+let quizCurrent=null;
+let quizAnswered=false;
+
+function setQuizMode(mode,btn){
+  quizMode=mode;
+  document.querySelectorAll('.qmode').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  nextQuiz();
+}
+
+function allItems(){return MENU.flatMap(c=>c.items);}
+function initQuiz(){if(!quizCurrent)nextQuiz();}
+
+function nextQuiz(){
+  quizAnswered=false;
+  document.getElementById('qFb').textContent='';
+  document.querySelectorAll('.qopt').forEach(o=>{o.classList.remove('ok','no');});
+  const pool=allItems();
+  const q=pool[Math.floor(Math.random()*pool.length)];
+  quizCurrent=q;
+  const charEl=document.getElementById('qChar');
+  const romEl=document.getElementById('qRom');
+  const promptEl=document.getElementById('qPrompt');
+  charEl.style.fontSize='';
+  if(quizMode==='meaning'){
+    charEl.textContent=q.ch;romEl.textContent=q.rom;promptEl.textContent='What does this mean?';
+  } else if(quizMode==='reading'){
+    charEl.textContent=q.en;charEl.style.fontSize='22px';romEl.textContent='';promptEl.textContent='How do you say this in Thai?';
+  } else {
+    charEl.textContent='🔊';charEl.style.fontSize='72px';romEl.textContent='';promptEl.textContent='Listen and choose the correct meaning';
+    setTimeout(()=>spk(q.ch),300);
+  }
+  const wrong=pool.filter(x=>x.ch!==q.ch&&x.en!==q.en).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[...wrong,q].sort(()=>Math.random()-.5);
+  const el=document.getElementById('qOpts');el.innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('button');b.className='qopt';
+    if(quizMode==='reading'){
+      b.innerHTML='<span style="font-family:\'Noto Serif Thai\',\'Noto Sans Thai\',serif;font-size:16px">'+o.ch+'</span><br><span style="font-size:10px;color:var(--ink3)">'+o.rom+'</span>';
+    } else {b.textContent=o.en;}
+    b.onclick=()=>checkQuiz(o.ch===q.ch,b,q);
+    el.appendChild(b);
+  });
+}
+
+function checkQuiz(correct,btn,q){
+  if(quizAnswered)return;
+  quizAnswered=true;S.qTotal++;
+  document.querySelectorAll('.qopt').forEach(o=>o.onclick=null);
+  const fb=document.getElementById('qFb');
+  if(correct){
+    btn.classList.add('ok');S.qCorrect++;
+    fb.textContent='✓ Correct!';fb.style.color='#2e7d32';
+  } else {
+    btn.classList.add('no');
+    fb.textContent='✗ The answer was: '+q.en;fb.style.color='var(--red)';
+    document.querySelectorAll('.qopt').forEach(o=>{
+      if(quizMode==='reading'){if(o.querySelector('span')&&o.querySelector('span').textContent===q.ch)o.classList.add('ok');}
+      else{if(o.textContent===q.en)o.classList.add('ok');}
+    });
+  }
+  saveS();
+  document.getElementById('qCorrect').textContent=S.qCorrect;
+  document.getElementById('qTotal').textContent=S.qTotal;
+  setTimeout(nextQuiz,1400);
+}
+
+function spkQuiz(){if(quizCurrent)spk(quizCurrent.ch);}
+
+// ═══════════════════════════════════════
+// MENU
+// ═══════════════════════════════════════
+let activeCat='All';let menuRendered=false;
+function renderMenu(filter){
+  filter=(filter||'').toLowerCase();
+  const catTabsEl=document.getElementById('catTabs');
+  const grid=document.getElementById('menuGrid');
+  if(!menuRendered){
+    const allCats=['All',...MENU.map(c=>c.cat)];
+    catTabsEl.innerHTML='';
+    allCats.forEach(c=>{
+      const b=document.createElement('button');b.className='ctab'+(c===activeCat?' on':'');b.textContent=c;
+      b.onclick=()=>{activeCat=c;document.querySelectorAll('.ctab').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderMenu(document.getElementById('menuSearch').value);};
+      catTabsEl.appendChild(b);
+    });
+    menuRendered=true;
+  }
+  grid.innerHTML='';let count=0;
+  MENU.forEach(cat=>{
+    if(activeCat!=='All'&&cat.cat!==activeCat)return;
+    cat.items.forEach(item=>{
+      const match=!filter||item.ch.includes(filter)||item.rom.toLowerCase().includes(filter)||item.en.toLowerCase().includes(filter)||(item.desc&&item.desc.toLowerCase().includes(filter));
+      if(!match)return;
+      count++;
+      const d=document.createElement('div');d.className='mi';
+      const safe=item.ch.replace(/'/g,"\\'");
+      const tagMap={tv:'🌿 Veg',th:'🌶️ Spicy',tp:'⭐ Popular',ts:'🐟 Seafood'};
+      const tag=item.tag?`<span class="mtag ${item.tag}">${tagMap[item.tag]||''}</span>`:'';
+      d.innerHTML=`<div class="mchar">${item.ch}</div>
+        <div class="minfo"><div class="mrom">${item.rom}</div><div class="men">${item.en}</div><div class="mdesc">${item.desc||''}${tag}</div></div>
+        <button class="mspk" onclick="event.stopPropagation();spk('${safe}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></button>`;
+      d.onclick=()=>spk(item.ch);grid.appendChild(d);
+    });
+  });
+  document.getElementById('menuCount').textContent=count+' items';
+}
+function filterMenu(){renderMenu(document.getElementById('menuSearch').value);}
+
+// ═══════════════════════════════════════
+// PHRASES
+// ═══════════════════════════════════════
+let activePhrCat=Object.keys(PHRASES)[0];let phraseTabsRendered=false;
+function renderPhrases(){
+  const tabsEl=document.getElementById('phraseTabs');
+  if(!phraseTabsRendered){
+    Object.keys(PHRASES).forEach(cat=>{
+      const b=document.createElement('button');b.className='ptab'+(cat===activePhrCat?' on':'');b.textContent=cat;
+      b.onclick=()=>{activePhrCat=cat;document.querySelectorAll('.ptab').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderPhraseList();};
+      tabsEl.appendChild(b);
+    });
+    phraseTabsRendered=true;
+  }
+  renderPhraseList();
+}
+function renderPhraseList(){
+  const listEl=document.getElementById('phraseList');listEl.innerHTML='';
+  (PHRASES[activePhrCat]||[]).forEach(p=>{
+    const d=document.createElement('div');d.className='pcard';
+    const safe=p.jp.replace(/'/g,"\\'");
+    d.innerHTML=`<div class="pcn" onclick="spk('${safe}')">${p.jp}</div>
+      <div class="pdet"><div class="prom">${p.rom}</div><div class="pen">${p.en}</div></div>
+      <button class="pspk" onclick="spk('${safe}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></button>`;
+    d.onclick=()=>spk(p.jp);listEl.appendChild(d);
+    if(!S.seenPhrases.includes(p.jp)){S.seenPhrases.push(p.jp);saveS();}
+  });
+}
+
+// ═══════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════
+function renderProgress(){
+  const totalMenu=MENU.reduce((a,c)=>a+c.items.length,0);
+  const totalPhr=Object.values(PHRASES).reduce((a,c)=>a+c.length,0);
+  const seenM=S.seenMenu.length,seenP=S.seenPhrases.length;
+  const acc=S.qTotal>0?Math.round(S.qCorrect/S.qTotal*100)+'%':'—';
+  document.getElementById('pDays').textContent=S.days;
+  document.getElementById('pStreak').textContent=S.streak;
+  document.getElementById('pAcc').textContent=acc;
+  document.getElementById('pSeen').textContent=seenM;
+  document.getElementById('pMenuFrac').textContent=seenM+'/'+totalMenu;
+  document.getElementById('pMenuBar').style.width=(seenM/totalMenu*100)+'%';
+  document.getElementById('pPhrFrac').textContent=seenP+'/'+totalPhr;
+  document.getElementById('pPhrBar').style.width=(seenP/totalPhr*100)+'%';
+  document.getElementById('sc').textContent=S.streak;
+}
+function confirmReset(){
+  if(!confirm('Reset all progress?'))return;
+  localStorage.removeItem(LS);location.reload();
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(reg=>reg.unregister()));
+loadS();
+document.getElementById('sc').textContent=S.streak;
+renderMenu();
+</script>
+</body>
+</html>
